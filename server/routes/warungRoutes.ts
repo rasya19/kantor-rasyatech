@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { describeDatabaseError } from '../lib/dbError.js';
 import { validateWarungLicense } from '../../src/lib/warungLicense.js';
 import { recordWarungLicense } from '../services/warungLicenseService.js';
 
@@ -38,7 +39,8 @@ router.post('/licenses', route(async (req, res) => {
 
 router.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error('[Warung] Gagal memproses data lisensi:', error instanceof Error ? error.message : 'Kesalahan tidak dikenal.');
-  res.status(500).json({ error: 'Data warung tidak dapat diproses. Periksa koneksi database dan migrasi, lalu coba lagi.' });
+  const diagnosed = describeDatabaseError(error, 'Data warung tidak dapat diproses. Periksa koneksi database dan migrasi, lalu coba lagi.');
+  res.status(diagnosed.status).json({ error: diagnosed.message });
 });
 
 export default router;

@@ -1,5 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { describeDatabaseError } from '../lib/dbError.js';
 import { listJobs, processNextJob, wakeJobWorker } from '../services/jobService.js';
 import { WorkflowError } from '../services/workflowService.js';
 import { getStaff, ticketStaff } from '../../src/staff.js';
@@ -145,7 +146,11 @@ router.post('/jobs/:id/retry', route(async (req, res) => {
 
 router.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error('[Antrean API]', error);
-  if (error instanceof WorkflowError) res.status(error.status).json({ error: error.message });
-  else res.status(500).json({ error: 'Antrean gagal diakses. Periksa database dan migrasi.' });
+  if (error instanceof WorkflowError) {
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  const diagnosed = describeDatabaseError(error, 'Antrean gagal diakses. Periksa database dan migrasi.');
+  res.status(diagnosed.status).json({ error: diagnosed.message });
 });
 export default router;

@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { describeDatabaseError } from '../lib/dbError.js';
 import { createContentDraft, createDraft, createTicketDraft, generateReportWithDetails, WorkflowError } from '../services/workflowService.js';
 import { getActivitySnapshot, trackActivity } from '../services/activityService.js';
 import { contentPackageInstruction, contentPackageProblems } from '../services/contentPackage.js';
@@ -749,9 +750,10 @@ router.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => 
   console.error('[Workflow API]', err);
   if (err instanceof WorkflowError) {
     res.status(err.status).json({ error: err.message });
-  } else {
-    res.status(500).json({ error: 'Penyimpanan gagal. Periksa DATABASE_URL, migrasi, dan log server.' });
+    return;
   }
+  const diagnosed = describeDatabaseError(err, 'Penyimpanan gagal. Periksa DATABASE_URL, migrasi, dan log server.');
+  res.status(diagnosed.status).json({ error: diagnosed.message });
 });
 
 export default router;

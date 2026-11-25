@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { describeDatabaseError } from '../lib/dbError.js';
 import { enqueueDigitalProductResearch, isDailyDigitalProductResearchJob, researchProduct } from '../services/businessResearch.js';
 import { enqueueOpportunitySprint, isOpportunitySprintJob, sourceForOpportunityJob } from '../services/opportunityFlow.js';
 import { buildExecutiveReport, isLeadStatus, jakartaDateKey, jakartaPeriodBounds, type ReportPeriod } from '../services/executiveReport.js';
@@ -270,8 +271,12 @@ router.post('/transactions/:id/void', route(async (req, res) => {
 
 router.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error('[Bisnis API]', err);
-  if (err instanceof WorkflowError) res.status(err.status).json({ error: err.message });
-  else res.status(500).json({ error: 'Operasi gagal. Periksa konfigurasi, koneksi, migrasi, kuota dan log server. Permintaan riset mungkin tetap ditagih.' });
+  if (err instanceof WorkflowError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  const diagnosed = describeDatabaseError(err, 'Operasi gagal. Periksa konfigurasi, koneksi, migrasi, kuota dan log server. Permintaan riset mungkin tetap ditagih.');
+  res.status(diagnosed.status).json({ error: diagnosed.message });
 });
 
 export default router;

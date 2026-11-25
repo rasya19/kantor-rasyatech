@@ -506,7 +506,7 @@ export default function App() {
           delay = nextPollDelayMs(hasActiveStatus(data.jobs), VIDEOS_ACTIVE_POLL_MS, VIDEOS_IDLE_POLL_MS);
         } catch (err) {
           if (active) setError(`Status video tidak tersedia: ${message(err)}`);
-          delay = 15_000;
+          delay = 8_000;
         }
       }
       if (active) timer = setTimeout(() => { void poll(); }, delay);
@@ -960,7 +960,11 @@ export default function App() {
                   <span className={`h-2 w-2 rounded-full ${runningStaffCount > 0 ? 'animate-pulse bg-emerald-500' : 'bg-slate-400'}`} />
                   {runningStaffCount > 0 ? `${runningStaffCount} staf bekerja` : `${queuedJobsCount} antre`}
                 </button>
-                <button className={`${secondary} inline-flex items-center gap-2`} disabled={busy} onClick={() => void run(load, 'Data diperbarui.')}>
+                <button
+                  className={`${secondary} inline-flex items-center gap-2`}
+                  disabled={busy}
+                  onClick={() => void run(async () => { await Promise.all([load(), loadVideos()]); }, 'Data diperbarui.')}
+                >
                   <RefreshCw size={15} className={busy ? 'activity-spin' : ''} />
                   Muat ulang
                 </button>
